@@ -74,9 +74,11 @@ def send_message(event=None):
     def work():
         try:
             result.append(reply(text))
+        except ModuleNotFoundError as e:
+            result.append(f"The package {e.name} is missing. Start me with: .\\venv\\Scripts\\python chatbot.py")
         except Exception as e:
             traceback.print_exc()
-            result.append(f"Sorry, something went wrong ({type(e).__name__}). Details are in the terminal.")
+            result.append(f"Sorry, something went wrong: {str(e)[:200] or type(e).__name__}")
 
     def poll():  # tkinter widgets are only touched from the main thread
         if not result:
