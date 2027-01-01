@@ -1,0 +1,5 @@
+langchain-google-genai==4.6.1
+langchain-chroma==1.2.0
+langchain-text-splitters==1.2.0
+python-dotenv==1.2.5
+pypdf==7.4.2

@@ -1,19 +1,27 @@
 import re
+import threading
 import tkinter as tk
+import traceback
 from tkinter import scrolledtext
 
 
+SMALL_TALK = set("hi hello hey there how are you ok okay bye goodbye bot".split())
+
+
 def reply(text):
-    # match whole words/phrases, so "this" doesn't trigger "hi"
-    padded = " " + " ".join(re.findall(r"\w+", text.lower())) + " "
-    has = lambda *phrases: any(f" {p} " in padded for p in phrases)
-    if has("hi", "hello"):
-        return "Hello! Nice to chat with you!"
-    if has("how are you"):
-        return "I'm doing great! How about you?"
-    if has("bye"):
-        return "Goodbye! Have a great day!"
-    return "Sorry, I don't understand that yet."
+    words = re.findall(r"\w+", text.lower())
+    # pure small talk gets a canned reply; "hi, how much vacation do I get?" is a real question
+    if set(words) <= SMALL_TALK:
+        padded = " " + " ".join(words) + " "
+        has = lambda *phrases: any(f" {p} " in padded for p in phrases)
+        if has("hi", "hello", "hey"):
+            return "Hello! Nice to chat with you!"
+        if has("how are you"):
+            return "I'm doing great! How about you?"
+        if has("bye", "goodbye"):
+            return "Goodbye! Have a great day!"
+    from rag import answer  # slow import, so only when a question needs it
+    return answer(text)
 
 
 BG = "#d9d9d9"
@@ -47,16 +55,38 @@ def add_bubble(text, who):
     chat.tag_add(who, "end-4c", "end-1c")  # name + bubble + newline
 
 
-def send_message(event=None):
-    text = entry.get().strip()
-    if not text:
-        return
+def show(text, who):
     chat.config(state=tk.NORMAL)
-    add_bubble(text, "user")
-    add_bubble(reply(text), "bot")
+    add_bubble(text, who)
     chat.config(state=tk.DISABLED)
     chat.see(tk.END)
+
+
+def send_message(event=None):
+    text = entry.get().strip()
+    if not text or send["state"] == tk.DISABLED:  # still answering the previous question
+        return
+    show(text, "user")
     entry.delete(0, tk.END)
+    send.config(state=tk.DISABLED, text="Thinking…")
+    result = []
+
+    def work():
+        try:
+            result.append(reply(text))
+        except Exception as e:
+            traceback.print_exc()
+            result.append(f"Sorry, something went wrong ({type(e).__name__}). Details are in the terminal.")
+
+    def poll():  # tkinter widgets are only touched from the main thread
+        if not result:
+            root.after(100, poll)
+            return
+        show(result[0], "bot")
+        send.config(state=tk.NORMAL, text="Send")
+
+    threading.Thread(target=work, daemon=True).start()
+    poll()
 
 
 if __name__ == "__main__":
@@ -79,7 +109,8 @@ if __name__ == "__main__":
     entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=4)
     entry.bind("<Return>", send_message)
     entry.focus()
-    tk.Button(bar, text="Send", command=send_message, bg="#616161", fg="white",
-              relief=tk.FLAT, padx=16).pack(side=tk.RIGHT, padx=(8, 0))
+    send = tk.Button(bar, text="Send", command=send_message, bg="#616161", fg="white",
+                     relief=tk.FLAT, padx=16)
+    send.pack(side=tk.RIGHT, padx=(8, 0))
 
     root.mainloop()
