@@ -14,7 +14,8 @@ HERE = Path(__file__).parent
 DOC = HERE / "AI_SDLC.md"  # your document: a PDF with selectable text, or a .md/.txt file
 DB_DIR = HERE / "chroma_db"
 EMBED_MODEL = "gemini-embedding-001"
-CHAT_MODEL = "gemini-3.8-flash"
+CHAT_MODEL = "gemini-3.5-flash-lite"
+BACKUP_MODEL = "gemini-3.8-flash"  # used when CHAT_MODEL fails, e.g. 503 "high demand"
 
 PROMPT = """Use ONLY the following pieces of retrieved context to answer the question.
 If the context doesn't contain the answer, just say that you don't know.
@@ -58,7 +59,8 @@ def ask(question, db, llm):
 @lru_cache(maxsize=1)
 def pipeline():
     embeddings = GoogleGenerativeAIEmbeddings(model=EMBED_MODEL)
-    return open_db(DOC, embeddings, DB_DIR), ChatGoogleGenerativeAI(model=CHAT_MODEL, timeout=60, max_retries=2)
+    llm, backup = (ChatGoogleGenerativeAI(model=m, timeout=20, max_retries=2) for m in (CHAT_MODEL, BACKUP_MODEL))
+    return open_db(DOC, embeddings, DB_DIR), llm.with_fallbacks([backup])
 
 
 def answer(question):
