@@ -1,6 +1,6 @@
 # Simple ChatBot (RAG)
 
-A small desktop chatbot that answers questions about a document. It finds the relevant passages in the document and has Google Gemini write the answer from them (Retrieval-Augmented Generation). Based on freeCodeCamp's [RAG Explained Simply with a Real Project](https://www.freecodecamp.org/news/rag-explained-simply-with-a-real-project/).
+A small desktop chatbot that answers questions about a document. It finds the relevant passages in the document and has Google Gemini write the answer from them (Retrieval-Augmented Generation).
 
 The included document is the AI-Native SDLC Playbook. `AI_SDLC.pdf` is the original; its pages are images with no selectable text, so the chatbot reads `AI_SDLC.md`, a transcription of it.
 
